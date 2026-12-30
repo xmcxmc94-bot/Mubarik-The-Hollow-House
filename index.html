@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mubarik: The Hollow House</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="First person horror game"></canvas>
+<div id="vignette"></div><div id="grain"></div><div id="pulse"></div>
+<div id="hideView" class="hidden"></div>
+<svg id="torch" class="hidden" viewBox="0 0 290 245" aria-hidden="true">
+ <defs><linearGradient id="metal"><stop stop-color="#101115"/><stop offset=".24" stop-color="#47464a"/><stop offset=".52" stop-color="#25262c"/><stop offset=".8" stop-color="#141419"/><stop offset="1" stop-color="#29292d"/></linearGradient></defs>
+ <g transform="rotate(-32 190 147)">
+  <path d="M145 96 Q170 85 194 97 L198 137 192 231 Q170 244 148 230 L141 137Z" fill="url(#metal)" stroke="#111116" stroke-width="3"/>
+  <ellipse cx="170" cy="97" rx="25" ry="10" fill="#4f5053"/><ellipse cx="170" cy="96" rx="19" ry="6" fill="#8f8880"/>
+  <path d="M142 113 Q170 124 197 113 M145 130 Q170 141 195 130" stroke="#555358" fill="none" stroke-width="4"/>
+  <path d="M150 150 L151 218 M157 148 L158 224 M183 148 L185 224" stroke="#4a484b" stroke-width="2" opacity=".7"/>
+ </g>
+</svg>
+<div id="hud" class="hidden">
+ <div class="hudLeft"><div class="micro">MUBARIK / THE HOLLOW HOUSE</div><div id="levelName"></div><div id="objective"></div></div>
+ <div class="reticle"></div><div id="interact"></div>
+ <div class="hudBottom"><div class="meterBox"><div class="micro">FLASHLIGHT <span id="batteryText"></span></div><div class="meter"><i id="batteryBar"></i></div><div class="micro">STAMINA</div><div class="meter stamina"><i id="staminaBar"></i></div></div><div id="quiet"></div></div>
+ <div class="keyHint">E INTERACT · F LIGHT · TAB INVENTORY · ESC PAUSE</div>
+</div>
+<div id="toast"></div>
+<div id="shade" class="hidden"><div id="panel"></div></div>
+<div id="error" class="hidden"><h2>Graphics unavailable</h2><p>Open this game in Chrome or Edge with WebGL enabled.</p></div>
+<script src="base.js"></script><script src="render.js"></script><script src="house.js"></script>
+<script src="stalker.js"></script><script src="sound.js"></script><script src="game.js"></script>
+</body></html>
