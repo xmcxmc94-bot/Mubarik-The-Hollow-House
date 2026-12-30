@@ -2,15 +2,33 @@
 const $=id=>document.getElementById(id),canvas=$('scene');
 let renderer;
 try{renderer=new HollowRenderer(canvas)}catch(e){$('error').classList.remove('hidden');throw e}
-const defaults={volume:65,music:55,sensitivity:50,brightness:110,quality:'Medium'};
+const defaults={volume:65,music:55,sensitivity:50,brightness:110,quality:'Medium',jumpScares:true};
 function loadLocal(k,fallback){try{return JSON.parse(localStorage.getItem(k))??fallback}catch(e){return fallback}}
 function saveLocal(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 let opt={...defaults,...loadLocal('hollow-settings',{})},mode='main',previous='main',house=null,player=null,enemy=null,level=0;
 let keys=new Set(),yaw=0,pitch=0,flash=true,battery=100,stamina=1,exhausted=false,hidden=null,inventory={},checkpoint=null;
 let elapsed=0,clockTime=0,last=0,footClock=0,toastLeft=0,noiseEvents=[],throws=[],target=null,lights=[],lightClock=0,wasLocked=false,drag=null,stepPhase=0;
-let modalOrigin='main',puzzleSeq=[],puzzleMessage='',transitionLevel=0,menuMesh=null,menuCamera=null,hideTween=null;
+let modalOrigin='main',puzzleSeq=[],puzzleMessage='',transitionLevel=0,menuMesh=null,menuCamera=null,hideTween=null,scareLeft=0;
+function doorScare(){
+ if(!opt.jumpScares||scareLeft>0||Math.random()>=.35)return;
+ scareLeft=1.12;$('scare').classList.remove('hidden');audioFx('scare',0,1);
+}
+function clearScare(){scareLeft=0;$('scare').classList.add('hidden')}
+function useWard(){
+ if(hidden){message('Leave hiding to use the ward.');return}
+ if(!enemy||!enemy.awake){message('The ward senses nothing nearby.');return}
+ let dx=enemy.x-player.x,dz=enemy.z-player.z,d=Math.hypot(dx,dz);
+ let facing=(Math.sin(yaw)*dx-Math.cos(yaw)*dz)/Math.max(.01,d);
+ if(d>14||facing<.76||!sightLine(house,player.x,player.z,enemy.x,enemy.z)){
+  message('Face the nearby Stalker to use the ward.');return;
+ }
+ enemy.frozen=35;enemy.moving=0;enemy.path=[];enemy.state='patrol';enemy.grace=0;
+ $('wardGlow').classList.remove('active');void $('wardGlow').offsetWidth;$('wardGlow').classList.add('active');
+ audioFx('ward');message('The ward holds the Stalker for 35 seconds.');
+}
 function message(s,d=2.7){$('toast').textContent=s;$('toast').style.opacity=1;toastLeft=d}
 function setMode(m){
+ if(m!=='play'&&scareLeft>0)clearScare();
  mode=m;keys.clear();
  let gameplay=['play','inventory','note','puzzle'].includes(m);
  $('hud').classList.toggle('hidden',!gameplay);
@@ -32,15 +50,16 @@ function loadHouse(n){
  house=makeHouse(n);buildHouse(house,opt.quality);level=n;lights=[];lightClock=0;
 }
 function playerAtSpawn(){
+ clearScare();
  let [x,z]=house.pos(...house.spawn),[xx,zz]=house.pos(5,13);
  player={x,z};yaw=Math.atan2(xx-x,-(zz-z));pitch=0;hidden=null;hideTween=null;flash=true;battery=100;stamina=1;exhausted=false;
- inventory={batteries:1,decoys:1,notes:[],items:[]};elapsed=0;noiseEvents=[];throws=[];footClock=0;stepPhase=0;
+ inventory={batteries:1,decoys:1,ward:true,notes:[],items:[]};elapsed=0;noiseEvents=[];throws=[];footClock=0;stepPhase=0;
  resetEnemy();
 }
 function resetEnemy(){
  let [x,z]=house.pos(...house.stalkerStart);
  enemy={x,z,yaw:0,state:'patrol',goal:null,path:[],repath:0,route:0,phase:0,moving:0,lastSeen:null,search:0,searchWait:0,
-  awake:level!==0,grace:8,seen:0};
+  awake:level!==0,grace:8,seen:0,frozen:0};
 }
 function snapshot(){
  return {level,player:{...player},yaw,pitch,battery,stamina,inventory:JSON.parse(JSON.stringify(inventory)),
@@ -83,16 +102,16 @@ function win(){
 function settings(from){
  previous=from;setMode('settings');
  let sliders=[['volume','Master volume',0,100],['music','Horror music',0,100],['sensitivity','Mouse sensitivity',10,100],['brightness','Brightness',60,180]].map(([k,n,min,max])=>'<label class="setting">'+n+' <input type="range" min="'+min+'" max="'+max+'" value="'+opt[k]+'" data-opt="'+k+'"></label>').join('');
- panel('<div class="eyebrow">Preferences</div><h2 class="serif">Settings</h2><div class="settings">'+sliders+'<label class="setting">Graphics quality<select data-opt="quality">'+['Low','Medium','High'].map(q=>'<option '+(q===opt.quality?'selected':'')+'>'+q+'</option>').join('')+'</select></label></div><div class="row">'+btn('back','Back',true)+'</div>');
+ panel('<div class="eyebrow">Preferences</div><h2 class="serif">Settings</h2><div class="settings">'+sliders+'<label class="setting">Graphics quality<select data-opt="quality">'+['Low','Medium','High'].map(q=>'<option '+(q===opt.quality?'selected':'')+'>'+q+'</option>').join('')+'</select></label><label class="setting">Door jump scares<input type="checkbox" data-opt="jumpScares" '+(opt.jumpScares?'checked':'')+'></label></div><div class="row">'+btn('back','Back',true)+'</div>');
 }
 function controls(from){
  previous=from;setMode('controls');
- let list=[['W A S D','Move'],['Mouse / arrows','Look around'],['Shift','Run'],['Ctrl','Crouch'],['E','Interact / leave hiding spot'],['F','Toggle flashlight'],['Tab','Inventory / use battery'],['G','Throw a distraction'],['Esc','Pause / close panel']];
+ let list=[['W A S D','Move'],['Mouse / arrows','Look around'],['Shift','Run'],['Ctrl','Crouch'],['E','Interact / leave hiding spot'],['F','Toggle flashlight'],['Q','Activate the ward'],['Tab','Inventory / use battery'],['G','Throw a distraction'],['Esc','Pause / close panel']];
  panel('<div class="eyebrow">Field guide</div><h2 class="serif">Controls</h2><div class="controls">'+list.map(([k,n])=>'<kbd>'+k+'</kbd><span>'+n+'</span>').join('')+'</div><p>Listen for the Stalker. Running and opening doors make noise. Use E near a wardrobe, bed, furniture or storage to hide.</p><div class="row">'+btn('back','Back',true)+'</div>');
 }
 function inventoryPanel(){
  setMode('inventory');
- let lines=[['Flashlight',Math.round(battery)+'%'],['Spare batteries',inventory.batteries],['Distractions',inventory.decoys],...inventory.items.map(x=>[x,'Collected'])];
+ let lines=[['Flashlight',Math.round(battery)+'%'],['Spare batteries',inventory.batteries],['Distractions',inventory.decoys],['Protective ward','Ready · Q'],...inventory.items.map(x=>[x,'Collected'])];
  let notes=inventory.notes.map((n,i)=>btn('read'+i,'Read note '+(i+1))).join('');
  panel('<div class="eyebrow">Mubarik / Supplies</div><h2 class="serif">Inventory</h2><div class="inventory">'+lines.map(([n,v])=>'<div class="invItem"><span>'+n+'</span><strong>'+v+'</strong></div>').join('')+'</div><div class="row">'+(inventory.batteries?btn('battery','Use battery'):'' )+notes+btn('closeModal','Close',true)+'</div><p class="muted">The Stalker can still move while your inventory is open.</p>');
 }
@@ -118,7 +137,7 @@ function puzzleInput(i){
 }
 function closeModal(){play()}
 $('panel').addEventListener('input',e=>{
- let k=e.target.dataset.opt;if(!k)return;opt[k]=k==='quality'?e.target.value:Number(e.target.value);saveLocal('hollow-settings',opt);
+ let k=e.target.dataset.opt;if(!k)return;opt[k]=k==='quality'?e.target.value:k==='jumpScares'?e.target.checked:Number(e.target.value);saveLocal('hollow-settings',opt);
 });
 $('panel').addEventListener('click',e=>{
  let b=e.target.closest('button');if(!b)return;let a=b.dataset.action;
@@ -165,14 +184,14 @@ function interact(){
  if(a.kind==='unhide'){
   let old=hidden,from=[player.x,old.type==='bed'?.38:old.type==='furniture'?.82:old.type==='storage'?1:1.58,player.z];
   player.x=old.x;player.z=old.z;hidden=null;hideTween={from,to:[player.x,1.62,player.z],time:0};
-  if(enemy&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<1.5&&enemy.awake){died();return}
+  if(enemy&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<1.5&&enemy.awake&&!enemy.frozen){died();return}
   audioFx(old.type==='bed'?'bedHide':old.type==='wardrobe'?'wardrobeHide':'clothHide',0,.8);
   message('Left hiding spot.');return;
  }
  if(a.kind==='door'){
   let d=a.o;if(d.gate&&!gateReady(house)){message(house.puzzle&&!house.puzzle.done?'The door has no power or seal.':'The door is locked.');return}
   if(d.secret&&!d.revealed){d.revealed=true;message('A hidden passage opens.');}
-  d.target=d.target?0:1;hear(a.x,a.z,9,'door');audioFx('door',0,.9);return;
+  d.target=d.target?0:1;hear(a.x,a.z,9,'door');audioFx('door',0,.9);if(d.target===1)doorScare();return;
  }
  if(a.kind==='hide'){
   let from=[player.x,1.62,player.z],type=a.o.type;
@@ -222,7 +241,9 @@ document.addEventListener('keydown',e=>{
   if(mode==='play')inventoryPanel();else if(mode==='inventory')play();return;
  }
  if(mode!=='play')return;
+ if(scareLeft>0)return;
  if(e.code==='KeyE'){interact();return}
+ if(e.code==='KeyQ'){useWard();return}
  if(e.code==='KeyF'){if(hidden){message('Leave hiding before using the light.');return}flash=!flash&&battery>0;audioFx('pickup',0,.25);return}
  if(e.code==='KeyG'){throwDecoy();return}
  keys.add(e.code);
@@ -260,6 +281,7 @@ function pathTo(x,z,tx,tz){
 function angleDelta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a))}
 function enemyUpdate(dt){
  if(!enemy)return;
+ if(enemy.frozen>0){enemy.frozen=Math.max(0,enemy.frozen-dt);enemy.moving=0;return}
  if(!enemy.awake){if(elapsed>40)enemy.awake=true;else return}
  enemy.grace=Math.max(0,enemy.grace-dt);
  let dx=player.x-enemy.x,dz=player.z-enemy.z,dist=Math.hypot(dx,dz);
@@ -315,7 +337,7 @@ function enemyUpdate(dt){
   if(cx!==gx||cz!==gz){enemy.moving=0;return}
  }
  let ax=aim.x-enemy.x,az=aim.z-enemy.z,l=Math.hypot(ax,az);
- let speed=enemy.state==='chase'?2.75+level*.16:enemy.state==='investigate'?2.15+level*.07:1.40+level*.075;
+ let speed=enemy.state==='chase'?4.25+level*.18:enemy.state==='investigate'?3.05+level*.10:2.10+level*.09;
  if(l>.07){
   let want=Math.atan2(ax,-az),turn=angleDelta(enemy.yaw,want);
   enemy.yaw+=MC.clamp(turn,-dt*4.6,dt*4.6);
@@ -353,6 +375,7 @@ function update(dt){
  elapsed+=dt;
  if(hideTween){hideTween.time+=dt;if(hideTween.time>.45)hideTween=null}
  for(let d of house.doors)d.open=MC.mix(d.open,d.target,Math.min(1,dt*3.7));
+ if(scareLeft>0){scareLeft=Math.max(0,scareLeft-dt);if(scareLeft===0)clearScare();return}
  if(mode==='play')playerUpdate(dt);
  if(flash&&!hidden){battery=Math.max(0,battery-dt*.19);if(battery===0){flash=false;message('Flashlight battery depleted.')}}
  for(let e of noiseEvents)e.age+=dt;noiseEvents=noiseEvents.filter(e=>e.age<2.8);
@@ -393,7 +416,7 @@ function updateHud(){
  $('batteryText').textContent=Math.ceil(battery)+'%';$('batteryBar').style.width=battery+'%';$('staminaBar').style.width=stamina*100+'%';
  target=mode==='play'?findTarget():null;
  $('interact').textContent=target?'E · '+target.label:'';
- $('quiet').textContent=hidden?'HIDDEN · STAY QUIET':exhausted?'EXHAUSTED':flash?'FLASHLIGHT ON':'FLASHLIGHT OFF';
+ $('quiet').textContent=hidden?'HIDDEN · STAY QUIET':enemy?.frozen>0?'STALKER HELD · '+Math.ceil(enemy.frozen)+'s':exhausted?'EXHAUSTED':flash?'FLASHLIGHT ON':'FLASHLIGHT OFF';
  $('hideView').className=hidden&&mode==='play'?hidden.type:'hidden';
  if(hidden&&mode==='play')$('hideView').id='hideView';
  $('torch').classList.toggle('hidden',mode!=='play'||!flash||!!hidden);

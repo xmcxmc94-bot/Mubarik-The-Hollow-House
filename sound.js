@@ -1,7 +1,7 @@
 'use strict';
 // Original, locally synthesized horror score and spatial sound effects.
 let soundCtx=null,masterGain=null,windGain=null,rainGain=null,noiseBuffer=null;
-let scoreGain=null,stalkerGain=null,stalkerPan=null,nextBeat=0,nextWhisper=8,nextScore=0,scoreNote=0;
+let scoreGain=null,stalkerGain=null,stalkerPan=null,nextBeat=0,nextWhisper=8,nextScore=0,scoreNote=0,nextCreak=12;
 function audioStart(){
  if(soundCtx){if(soundCtx.state==='suspended')soundCtx.resume().catch(()=>{});return}
  try{
@@ -24,6 +24,12 @@ function audioStart(){
    o.type=shape;o.frequency.value=freq;o.detune.value=detune;g.gain.value=.19;
    lfo.frequency.value=.09+freq*.001;lg.gain.value=.055;lfo.connect(lg);lg.connect(g.gain);
    o.connect(g);g.connect(filter);o.start();lfo.start();
+  }
+  // Slowly bending upper voices make the score continually change shape.
+  for(let [freq,rate,depth] of [[110,.071,4.8],[116.54,.093,5.2],[164.81,.047,3.7]]){
+   let voice=c.createOscillator(),bend=c.createOscillator(),amount=c.createGain(),level=c.createGain();
+   voice.type='triangle';voice.frequency.value=freq;bend.frequency.value=rate;amount.gain.value=depth;level.gain.value=.055;
+   bend.connect(amount);amount.connect(voice.frequency);voice.connect(level);level.connect(filter);voice.start();bend.start();
   }
   // The Stalker's breath and low growl swell with proximity.
   stalkerPan=c.createStereoPanner();stalkerPan.connect(masterGain);
@@ -80,6 +86,14 @@ function audioFx(kind,pan=0,volume=1){
   noiseFx(580,5,.67,.50*v,p,190);audioTone(102,48,.22,.18*v,p);
  }else if(kind==='whisper'){
   noiseFx(1150,3,1.7,.20*v,p,620);noiseFx(2100,4,1.2,.10*v,p,950,.18);
+ }else if(kind==='scare'){
+  // Layered, bounded effects. The master volume setting controls the level.
+  audioTone(158,43,.82,.30*v,p,'triangle');audioTone(420,103,.67,.14*v,p,'sine');
+  audioTone(447,116,.72,.12*v,p,'triangle');noiseFx(1450,2,.64,.38*v,p,310);
+  noiseFx(680,5,.94,.28*v,p,220,.10);
+ }else if(kind==='ward'){
+  audioTone(260,520,.45,.18*v,p,'sine');audioTone(390,195,.85,.12*v,p,'triangle');
+  noiseFx(850,2,.5,.18*v,p,320);
  }else{
   audioTone(580,370,.18,.18*v,p);noiseFx(1600,2,.13,.15*v,p,700);
  }
@@ -97,10 +111,14 @@ function audioTick(dist,playing,hidden,vol,pan=0,music=55){
  }
  if(playing&&near>.3&&Math.random()<.007*(near+.2))audioFx('stalker',pan,near);
  if(t>nextWhisper&&playing){audioFx('whisper',Math.random()*2-1,.65);nextWhisper=t+12+Math.random()*17}
+ if(playing&&t>nextCreak){
+  noiseFx(310,9,2.3,.20,scoreGain,160);noiseFx(780,7,1.5,.10,scoreGain,410,.35);
+  nextCreak=t+9+Math.random()*13;
+ }
  // Sparse detuned bell notes over the drone, with long decays.
  if(t>nextScore){
-  let notes=[220,207.65,164.81,196,185,164.81,146.83,155.56],f=notes[scoreNote++%notes.length];
-  audioTone(f,f*.997,2.8,.23,scoreGain,'sine');audioTone(f*2.01,f*1.998,1.9,.065,scoreGain,'sine');
-  nextScore=t+2.4+Math.random()*2.8;
+  let notes=[220,207.65,164.81,196,185,164.81,146.83,155.56,233.08,185],f=notes[scoreNote++%notes.length];
+  audioTone(f,f*.989,3.1,.23,scoreGain,'sine');audioTone(f*2.01,f*1.98,2.1,.085,scoreGain,'sine');
+  nextScore=t+1.8+Math.random()*3.2;
  }
 }

@@ -38,3 +38,12 @@ input[type=range]{accent-color:#ae8c72;width:100%}select{background:#29252a;colo
 .puzzleButtons{display:flex;gap:9px;flex-wrap:wrap;margin:17px 0}.puzzleButtons button{min-width:70px;font-size:20px}
 #error{position:fixed;inset:0;background:#111;display:grid;place-content:center;text-align:center}
 @media(max-height:550px){#panel{margin:15px 5vw;padding:12px 0}h1{font-size:50px}.buttons{gap:5px;margin:10px 0}.buttons button{padding:8px 14px}}
+#scare{position:fixed;inset:0;z-index:20;overflow:hidden;background:#100d12;pointer-events:none}
+#scare img{width:100%;height:100%;object-fit:cover;animation:portraitApproach 1.12s ease-out both}
+.scare-grain{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,#0a080db8 100%);box-shadow:inset 0 0 85px #0b080d}
+@keyframes portraitApproach{0%{transform:scale(.88);opacity:0}10%{transform:scale(1);opacity:1}72%{transform:scale(1.16);opacity:1}100%{transform:scale(1.22);opacity:0}}
+#wardGlow{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;box-shadow:inset 0 0 85px 25px #94bed4}
+#wardGlow.active{animation:wardPulse .65s ease-out}
+@keyframes wardPulse{0%{opacity:0}22%{opacity:.64}100%{opacity:0}}
+input[type=checkbox]{justify-self:start;accent-color:#ae8c72;width:18px;height:18px}
+@media(prefers-reduced-motion:reduce){#scare img{animation:none}#wardGlow.active{animation:none}}

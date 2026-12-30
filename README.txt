@@ -20,6 +20,7 @@ Shift         Run
 Ctrl          Crouch
 E             Interact, open doors, hide or leave a hiding spot
 F             Toggle flashlight
+Q             Activate the protective ward while facing the nearby Stalker
 Tab           Inventory and batteries
 G             Throw a distraction
 Esc           Pause or close a panel
@@ -33,6 +34,12 @@ storage. Wait for the Stalker to move away before leaving.
 Running and opening doors make noise. Throw a distraction with G to
 draw the Stalker away. Use a spare battery from the inventory when the
 flashlight runs low. The Stalker can move while panels are open.
+
+The protective ward is available from the start and has unlimited uses.
+Face the Stalker within range and press Q to hold it still for 35 seconds.
+Opening a door has a 35 percent chance of triggering a portrait scare.
+You can turn door scares off in Settings. The Stalker moves faster than
+in the original version. All effects respect the master volume setting.
 
 Checkpoints are saved at chapter starts and after solving a mechanism.
 Continue resumes the most recent checkpoint. Retry is available after

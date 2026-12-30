@@ -7,6 +7,8 @@
 <body>
 <canvas id="scene" aria-label="First person horror game"></canvas>
 <div id="vignette"></div><div id="grain"></div><div id="pulse"></div>
+<div id="scare" class="hidden" aria-hidden="true"><img src="stalker-portrait.svg" alt=""><div class="scare-grain"></div></div>
+<div id="wardGlow" aria-hidden="true"></div>
 <div id="hideView" class="hidden"></div>
 <svg id="torch" class="hidden" viewBox="0 0 290 245" aria-hidden="true">
  <defs><linearGradient id="metal"><stop stop-color="#101115"/><stop offset=".24" stop-color="#47464a"/><stop offset=".52" stop-color="#25262c"/><stop offset=".8" stop-color="#141419"/><stop offset="1" stop-color="#29292d"/></linearGradient></defs>
@@ -21,7 +23,7 @@
  <div class="hudLeft"><div class="micro">MUBARIK / THE HOLLOW HOUSE</div><div id="levelName"></div><div id="objective"></div></div>
  <div class="reticle"></div><div id="interact"></div>
  <div class="hudBottom"><div class="meterBox"><div class="micro">FLASHLIGHT <span id="batteryText"></span></div><div class="meter"><i id="batteryBar"></i></div><div class="micro">STAMINA</div><div class="meter stamina"><i id="staminaBar"></i></div></div><div id="quiet"></div></div>
- <div class="keyHint">E INTERACT · F LIGHT · TAB INVENTORY · ESC PAUSE</div>
+ <div class="keyHint">E INTERACT · F LIGHT · Q WARD · TAB INVENTORY · ESC PAUSE</div>
 </div>
 <div id="toast"></div>
 <div id="shade" class="hidden"><div id="panel"></div></div>
